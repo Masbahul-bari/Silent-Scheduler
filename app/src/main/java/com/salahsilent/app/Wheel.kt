@@ -6,10 +6,16 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
+import android.media.AudioAttributes
+import android.media.SoundPool
+import android.os.Build
+import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.text.format.DateFormat
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
@@ -24,7 +30,12 @@ import com.salahsilent.app.Ui.label
 import com.salahsilent.app.Ui.primaryButton
 import com.salahsilent.app.Ui.ripple
 import com.salahsilent.app.Ui.rounded
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.text.DateFormatSymbols
+import kotlin.math.exp
+import kotlin.random.Random
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.asin
@@ -169,7 +180,7 @@ class WheelView(
         val i = index
         if (i != lastIndex) {
             lastIndex = i
-            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            Ticker.tick(context)
             onChange?.invoke(i)
         }
     }
@@ -183,6 +194,7 @@ class WheelView(
 /** Time picker dialog built from [WheelView]s; follows the phone's 12/24-hour setting. */
 object TimeWheel {
     fun show(ctx: Context, title: String, minutes: Int, onPick: (Int) -> Unit) = with(ctx) {
+        Ticker.init(this)
         val h24 = DateFormat.is24HourFormat(this)
         val hour = minutes / 60
         val hourWheel = if (h24) {
@@ -239,5 +251,65 @@ object TimeWheel {
             window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             show()
         }
+    }
+}
+
+/** iPhone-like feedback as each row passes the centre: a short click sound and a light tick vibration. */
+private object Ticker {
+    private const val RATE = 44_100
+    private var pool: SoundPool? = null
+    private var sound = 0
+    private var lastAt = 0L
+
+    fun init(ctx: Context) {
+        if (pool != null) return
+        val file = File(ctx.cacheDir, "wheel_tick_v1.wav")
+        if (!file.exists()) file.writeBytes(clickWav())
+        pool = SoundPool.Builder()
+            .setMaxStreams(4)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            )
+            .build()
+            .also { sound = it.load(file.path, 1) }
+    }
+
+    fun tick(ctx: Context) {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastAt < 30) return // fast flings would otherwise blur into a buzz
+        lastAt = now
+        pool?.play(sound, 0.7f, 0.7f, 1, 0, 1f)
+        val vibrator = if (Build.VERSION.SDK_INT >= 31) {
+            ctx.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            ctx.getSystemService(Vibrator::class.java)
+        }
+        if (vibrator?.hasVibrator() != true) return
+        vibrator.vibrate(
+            if (Build.VERSION.SDK_INT >= 29) VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+            else VibrationEffect.createOneShot(8, 80),
+        )
+    }
+
+    /** ~12 ms woody click: a fast-decaying 2.2 kHz tone mixed with a burst of noise, as a 16-bit mono WAV. */
+    private fun clickWav(): ByteArray {
+        val n = RATE * 12 / 1000
+        val noise = Random(7)
+        val pcm = ShortArray(n) { i ->
+            val t = i.toDouble() / RATE
+            val v = exp(-t / 0.0015) * (0.6 * sin(2 * PI * 2200 * t) + 0.4 * (noise.nextDouble() * 2 - 1))
+            (v * 0.8 * Short.MAX_VALUE).toInt().toShort()
+        }
+        return ByteBuffer.allocate(44 + n * 2).order(ByteOrder.LITTLE_ENDIAN).apply {
+            put("RIFF".toByteArray()); putInt(36 + n * 2); put("WAVE".toByteArray())
+            put("fmt ".toByteArray()); putInt(16); putShort(1); putShort(1)
+            putInt(RATE); putInt(RATE * 2); putShort(2); putShort(16)
+            put("data".toByteArray()); putInt(n * 2)
+            pcm.forEach { putShort(it) }
+        }.array()
     }
 }

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silent Scheduler Preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@500&display=swap">
+<style>
+/* Layout: one centered phone running the real screen, with a short caption beside it. Single dark theme, matching the app. */
+:root {
+  --page: #07090c; --bg: #0E1116; --card: #1A1F27; --card-off: #14181E; --line: #2A313B;
+  --text: #E8EAED; --dim: #9AA0A6; --faint: #5F6670; --accent: #2BC4A0; --on-accent: #04241D;
+  --gold: #FFD54F; --status: #173A33; --band: #262D37;
+  --sans: "Roboto", system-ui, sans-serif; --mono: "Roboto Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--page); color: var(--text); }
+body { font-family: var(--sans); padding: 32px 16px 48px; }
+.wrap { max-width: 860px; margin: 0 auto; display: flex; gap: 48px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.intro { flex: 1 1 280px; max-width: 360px; min-width: 0; }
+.intro h1 { font-size: 32px; font-weight: 700; margin: 0 0 10px; text-wrap: balance; }
+.intro p { color: var(--dim); font-size: 16px; line-height: 1.55; margin: 0 0 18px; }
+.intro ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.intro li { font-size: 14px; line-height: 1.45; color: var(--text); padding-left: 22px; position: relative; }
+.intro li::before { content: ""; position: absolute; left: 4px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.hint { margin-top: 20px; font-size: 13px; color: var(--accent); font-family: var(--mono); letter-spacing: .02em; }
+
+.phone { width: 360px; max-width: 100%; aspect-ratio: 9 / 19; border-radius: 44px; padding: 10px; background: #1c2027;
+  box-shadow: 0 0 0 1px #30363f, 0 30px 80px rgba(0,0,0,.6); flex: 0 0 auto; }
+.screen { position: relative; width: 100%; height: 100%; border-radius: 35px; overflow: hidden; background: var(--bg); }
+.statusbar { height: 34px; display: flex; justify-content: space-between; align-items: center; padding: 6px 24px 0; font-size: 13px; font-weight: 500; }
+.scroll { position: absolute; inset: 34px 0 0; overflow-y: auto; padding: 4px 14px 96px; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+
+.head { display: flex; align-items: center; padding: 8px 4px 2px; }
+.head h2 { flex: 1; margin: 0; font-size: 22px; font-weight: 500; }
+.head span { color: var(--dim); font-size: 20px; }
+.card { background: var(--card); border-radius: 20px; padding: 14px 16px; margin-top: 9px; }
+.status { background: var(--status); }
+.eyebrow { font-size: 11px; font-weight: 500; letter-spacing: .08em; color: var(--accent); text-transform: uppercase; }
+.big { font-size: 26px; font-weight: 500; margin-top: 3px; }
+.sub { color: var(--dim); font-size: 13px; margin-top: 5px; line-height: 1.4; }
+.section { font-size: 11px; font-weight: 500; letter-spacing: .08em; color: var(--accent); text-transform: uppercase; padding: 18px 4px 8px; }
+.chips { display: flex; gap: 6px; }
+.chip { flex: 1; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 50px; padding: 9px 4px;
+  font: 500 12.5px var(--sans); cursor: pointer; white-space: nowrap; }
+.chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.chip.auto { flex: 0 0 auto; padding: 9px 14px; }
+.chip:focus-visible, .sched:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.sched { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.sched.off { background: var(--card-off); box-shadow: inset 0 0 0 1px var(--line); }
+.sched .l { flex: 1; min-width: 0; }
+.times { display: flex; align-items: baseline; font-variant-numeric: tabular-nums; }
+.times b { font-weight: 300; font-size: 30px; }
+.times i { font-style: normal; color: var(--dim); font-size: 14px; margin-left: 6px; }
+.name { font-weight: 500; font-size: 15px; margin-top: 1px; }
+.sched.prayer .name { color: var(--gold); }
+.sched.off .times b, .sched.off .name, .sched.off .sub, .sched.off .times i { color: var(--faint); }
+.toggle { width: 38px; height: 22px; border-radius: 11px; background: rgba(43,196,160,.5); position: relative; flex: 0 0 auto; }
+.toggle::after { content: ""; position: absolute; top: 2px; left: 18px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); transition: left .15s; }
+.sched.off .toggle { background: rgba(255,255,255,.2); }
+.sched.off .toggle::after { left: 2px; background: #B0B4BA; }
+
+.fab { position: absolute; right: 18px; bottom: 22px; width: 56px; height: 56px; border-radius: 20px; background: var(--accent);
+  color: var(--on-accent); font-size: 30px; display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0,0,0,.5); }
+
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; padding: 0 14px; }
+.sheet { width: 100%; background: var(--card); border-radius: 26px; padding: 18px; }
+.sheet h3 { margin: 0; text-align: center; font-size: 17px; font-weight: 500; }
+.drum { position: relative; margin-top: 10px; display: flex; justify-content: center; align-items: center; touch-action: none; user-select: none; }
+.drum .band { position: absolute; left: 0; right: 0; top: 50%; height: 40px; margin-top: -20px; background: var(--band); border-radius: 12px; }
+.drum canvas { position: relative; cursor: grab; }
+.drum .colon { position: relative; font-size: 22px; }
+.btns { display: flex; gap: 10px; margin-top: 16px; }
+.btn { flex: 1; border-radius: 50px; padding: 13px; font: 500 15px var(--sans); cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--dim); }
+.btn.set { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.toast { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); background: #2c333d; color: var(--text);
+  font-size: 13px; padding: 9px 14px; border-radius: 20px; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .toggle::after { transition: none; } }
+</style>
+
+<div class="wrap">
+  <div class="intro">
+    <h1>Silent Scheduler</h1>
+    <p>An Android alarm-clock style app that puts your phone on Silent or Vibrate for salat and meetings, then turns the ringer back on when the time is over.</p>
+    <ul>
+      <li>Prayer times worked out offline, with a start offset and duration for each salat.</li>
+      <li>Meetings and classes with repeat days or one time only.</li>
+      <li>Quick silence for 15 min to 2 h, or until a time you pick on the wheel.</li>
+      <li>Restores your ringer automatically, with an "End now" button while quiet.</li>
+    </ul>
+    <div class="hint">Tap "Until…" or any meeting time to spin the wheel. Sound on.</div>
+  </div>
+
+  <div class="phone" aria-label="App preview">
+    <div class="screen" id="screen">
+      <div class="statusbar"><span id="clock">11:42</span><span>▂▄▆ 86%</span></div>
+      <div class="scroll">
+        <div class="head"><h2>Silent Scheduler</h2><span aria-hidden="true">⚙</span></div>
+
+        <div class="card status">
+          <div class="eyebrow">Phone is now</div>
+          <div class="big" id="ringer">🔔 Ring</div>
+          <div class="sub" id="next">Next: Silent at 12:15 PM · Dhuhr (in 33 min)</div>
+        </div>
+
+        <div class="section">Quick silence — starts now</div>
+        <div class="chips">
+          <button class="chip auto on" data-mode="Silent">🔕 Silent</button>
+          <button class="chip auto" data-mode="Vibrate">📳 Vibrate</button>
+        </div>
+        <div class="chips" style="margin-top:9px">
+          <button class="chip" data-min="15">15 min</button>
+          <button class="chip" data-min="30">30 min</button>
+          <button class="chip" data-min="60">1 h</button>
+          <button class="chip" data-min="120">2 h</button>
+          <button class="chip" id="until" style="flex:1.3">Until…</button>
+        </div>
+
+        <div class="section">Salat</div>
+        <div id="prayers"></div>
+
+        <div class="section">Meetings &amp; other times</div>
+        <div id="meetings"></div>
+      </div>
+      <div class="fab" aria-hidden="true">+</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const screen = $('#screen');
+const fmt = m => { const h = Math.floor(m / 60) % 24, mm = String(m % 60).padStart(2, '0'); return `${h % 12 || 12}:${mm} ${h < 12 ? 'AM' : 'PM'}`; };
+const NOW = 11 * 60 + 42;
+
+// Example data (Dhaka, Karachi method, Hanafi Asr, a winter day).
+const prayers = [
+  { name: 'Fajr', adhan: 5 * 60 + 14, off: 10, dur: 20, on: true },
+  { name: 'Dhuhr', adhan: 12 * 60 + 5, off: 10, dur: 20, on: true },
+  { name: 'Asr', adhan: 15 * 60 + 38, off: 10, dur: 15, on: true },
+  { name: 'Maghrib', adhan: 17 * 60 + 22, off: 5, dur: 15, on: true },
+  { name: 'Isha', adhan: 18 * 60 + 42, off: 15, dur: 20, on: false },
+];
+const meetings = [
+  { name: 'Team standup', start: 10 * 60, end: 10 * 60 + 30, mode: 'Vibrate', days: 'Sun – Thu', on: true },
+  { name: 'Client call', start: 16 * 60 + 30, end: 17 * 60 + 15, mode: 'Silent', days: 'Tue', on: true },
+];
+
+function renderLists() {
+  $('#prayers').innerHTML = prayers.map((p, i) => `
+    <div class="card sched prayer ${p.on ? '' : 'off'}" data-p="${i}" tabindex="0">
+      <div class="l">
+        <div class="times"><b>${fmt(p.adhan + p.off).replace(/ (AM|PM)/, '')}</b><i>– ${fmt(p.adhan + p.off + p.dur)}</i></div>
+        <div class="name">${p.name}</div>
+        <div class="sub" style="margin-top:2px">🔕 Silent · Every day<br>Adhan ${fmt(p.adhan)} today · starts ${p.off} min after, ${p.dur} min</div>
+      </div><div class="toggle"></div>
+    </div>`).join('');
+  $('#meetings').innerHTML = meetings.map((m, i) => `
+    <div class="card sched ${m.on ? '' : 'off'}" data-m="${i}" tabindex="0">
+      <div class="l">
+        <div class="times"><b>${fmt(m.start).replace(/ (AM|PM)/, '')}</b><i>– ${fmt(m.end)}</i></div>
+        <div class="name">${m.name}</div>
+        <div class="sub" style="margin-top:2px">${m.mode === 'Silent' ? '🔕' : '📳'} ${m.mode} · ${m.days}</div>
+      </div><div class="toggle"></div>
+    </div>`).join('');
+}
+renderLists();
+
+let quickMode = 'Silent';
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+  quickMode = b.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b));
+});
+function goQuiet(untilMin) {
+  $('#ringer').textContent = quickMode === 'Silent' ? '🔕 Silent' : '📳 Vibrate';
+  $('#next').textContent = `Quick silence · until ${fmt(untilMin)}`;
+  toast(`${quickMode} until ${fmt(untilMin)}`);
+}
+document.querySelectorAll('[data-min]').forEach(b => b.onclick = () => goQuiet(NOW + +b.dataset.min));
+$('#until').onclick = () => openWheel('Silent until', NOW, goQuiet);
+
+screen.addEventListener('click', e => {
+  const card = e.target.closest('.sched');
+  if (!card) return;
+  if (e.target.closest('.toggle')) {
+    const list = card.dataset.p != null ? prayers[card.dataset.p] : meetings[card.dataset.m];
+    list.on = !list.on; renderLists(); return;
+  }
+  if (card.dataset.m != null) {
+    const m = meetings[card.dataset.m];
+    openWheel(`${m.name} starts`, m.start, v => { const len = m.end - m.start; m.start = v; m.end = v + len; renderLists(); toast(`Saved · ${fmt(v)}`); });
+  } else toast('Prayer times follow the adhan');
+});
+screen.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('sched')) e.target.click(); });
+
+function toast(text) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = text;
+  screen.appendChild(t); setTimeout(() => t.remove(), 1800);
+}
+
+// ---- tick: a short woody click (same recipe as the app) plus a light vibration where the browser allows ----
+let audio, clickBuf, lastTick = 0;
+function initAudio() {
+  if (audio) return;
+  try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    const n = Math.floor(audio.sampleRate * 0.012);
+    clickBuf = audio.createBuffer(1, n, audio.sampleRate);
+    const d = clickBuf.getChannelData(0);
+    for (let i = 0; i < n; i++) { const t = i / audio.sampleRate; d[i] = Math.exp(-t / 0.0015) * (0.6 * Math.sin(2 * Math.PI * 2200 * t) + 0.4 * (Math.random() * 2 - 1)) * 0.8; }
+  } catch (e) { audio = null; }
+}
+function tick() {
+  const now = performance.now();
+  if (now - lastTick < 30) return;
+  lastTick = now;
+  if (audio && clickBuf) { const s = audio.createBufferSource(); const g = audio.createGain(); g.gain.value = 0.7; s.buffer = clickBuf; s.connect(g).connect(audio.destination); s.start(); }
+  try { navigator.vibrate && navigator.vibrate(8); } catch (e) {}
+}
+
+// ---- wheel: rows on a rotating drum, same maths as WheelView.kt ----
+function Wheel(items, cyclic, initial, width) {
+  const dpr = window.devicePixelRatio || 1, itemH = 40, radius = itemH * 3 * 2 / Math.PI, H = Math.round(2 * radius);
+  const c = document.createElement('canvas');
+  c.width = width * dpr; c.height = H * dpr; c.style.width = width + 'px'; c.style.height = H + 'px';
+  const ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+  const n = items.length, LOOP = 1000 * n * itemH;
+  const min = cyclic ? -LOOP : 0, max = cyclic ? LOOP : (n - 1) * itemH;
+  let offset = initial * itemH, last = initial, anim = null;
+  const wrap = i => cyclic ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i));
+  const clamp = v => Math.max(min, Math.min(max, v));
+  const w = { el: c, get index() { return wrap(Math.round(offset / itemH)); } };
+
+  function draw() {
+    ctx.clearRect(0, 0, width, H);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const reach = radius * Math.PI / 2;
+    for (let i = Math.floor((offset - reach) / itemH); i <= Math.ceil((offset + reach) / itemH); i++) {
+      if (!cyclic && (i < 0 || i >= n)) continue;
+      const arc = i * itemH - offset, a = arc / radius;
+      if (Math.abs(a) >= Math.PI / 2) continue;
+      const co = Math.cos(a);
+      ctx.save();
+      ctx.globalAlpha = 0.15 + 0.85 * co;
+      ctx.fillStyle = Math.abs(arc) < itemH / 2 ? '#E8EAED' : '#9AA0A6';
+      ctx.font = '400 23px Roboto, system-ui, sans-serif';
+      ctx.translate(width / 2, H / 2 + radius * Math.sin(a));
+      ctx.scale(0.9 + 0.1 * co, co);
+      ctx.fillText(items[wrap(i)], 0, 1);
+      ctx.restore();
+    }
+    const idx = w.index;
+    if (idx !== last) { last = idx; tick(); }
+  }
+  function animateTo(target, ms) {
+    cancelAnimationFrame(anim);
+    const from = offset, t0 = performance.now();
+    const step = t => { const p = Math.min(1, (t - t0) / ms); offset = from + (target - from) * (1 - Math.pow(1 - p, 3)); draw(); if (p < 1) anim = requestAnimationFrame(step); };
+    anim = requestAnimationFrame(step);
+  }
+  const snap = v => clamp(Math.round(v / itemH) * itemH);
+
+  let downY = 0, lastY = 0, dragging = false, samples = [];
+  c.addEventListener('pointerdown', e => {
+    initAudio(); audio && audio.resume && audio.resume();
+    cancelAnimationFrame(anim); c.setPointerCapture(e.pointerId);
+    downY = lastY = e.clientY; dragging = false; samples = [[performance.now(), e.clientY]];
+  });
+  c.addEventListener('pointermove', e => {
+    if (!c.hasPointerCapture(e.pointerId)) return;
+    if (!dragging && Math.abs(e.clientY - downY) > 6) { dragging = true; lastY = e.clientY; }
+    if (dragging) { offset = clamp(offset - (e.clientY - lastY)); lastY = e.clientY; draw(); }
+    samples.push([performance.now(), e.clientY]); if (samples.length > 6) samples.shift();
+  });
+  c.addEventListener('pointerup', e => {
+    if (dragging) {
+      const [t0, y0] = samples[0], [t1, y1] = samples[samples.length - 1];
+      const v = t1 > t0 ? (y1 - y0) / (t1 - t0) : 0;           // px per ms
+      const dist = -v * 260;                                   // fling travel
+      animateTo(snap(offset + dist), Math.min(1400, 250 + Math.abs(dist) * 1.4));
+    } else {
+      const r = c.getBoundingClientRect();
+      const dy = Math.max(-1, Math.min(1, (e.clientY - r.top - H / 2) / radius));
+      animateTo(snap(offset) + Math.round(Math.asin(dy) * radius / itemH) * itemH, 250);
+    }
+    dragging = false;
+  });
+  c.addEventListener('wheel', e => { e.preventDefault(); initAudio(); animateTo(snap(offset + Math.sign(e.deltaY) * itemH), 160); }, { passive: false });
+  draw();
+  document.fonts && document.fonts.ready.then(draw);
+  return w;
+}
+
+function openWheel(title, minutes, onPick) {
+  initAudio(); audio && audio.resume && audio.resume();
+  const h = Math.floor(minutes / 60) % 24;
+  const scrim = document.createElement('div'); scrim.className = 'scrim';
+  scrim.innerHTML = `<div class="sheet" role="dialog" aria-label="${title}"><h3>${title}</h3><div class="drum"><div class="band"></div></div>
+    <div class="btns"><button class="btn">Cancel</button><button class="btn set">Set</button></div></div>`;
+  const drum = scrim.querySelector('.drum');
+  const hours = Wheel(Array.from({ length: 12 }, (_, i) => String(i + 1)), true, (h + 11) % 12, 64);
+  const mins = Wheel(Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0')), true, minutes % 60, 64);
+  const ampm = Wheel(['AM', 'PM'], false, h >= 12 ? 1 : 0, 64);
+  const colon = document.createElement('span'); colon.className = 'colon'; colon.textContent = ':';
+  drum.append(hours.el, colon, mins.el, ampm.el);
+  const [cancel, set] = scrim.querySelectorAll('.btn');
+  cancel.onclick = () => scrim.remove();
+  set.onclick = () => { onPick(((hours.index + 1) % 12 + ampm.index * 12) * 60 + mins.index); scrim.remove(); };
+  scrim.addEventListener('click', e => { if (e.target === scrim) scrim.remove(); });
+  screen.appendChild(scrim);
+  set.focus();
+}
+</script>

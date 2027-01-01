@@ -4,6 +4,10 @@ An Android app that looks like an alarm clock and switches your phone to **Silen
 schedule, then switches it **back** when the time is over. Built for salat times and office meetings.
 Kotlin, Android framework only (no libraries), Android 8.0+.
 
+## Preview
+Open `preview.html` in any browser for an interactive preview of the main screen. Tap **Until…** or a meeting
+time to try the wheel time picker (turn sound on for the tick). The times shown are examples.
+
 ## Install
 Copy `SilentScheduler.apk` to your phone and open it (allow "Install unknown apps"), or with USB debugging:
 `adb install -r SilentScheduler.apk`
@@ -35,5 +39,6 @@ Store.kt      SharedPreferences: schedules, settings, saved ringer state
 Prayer.kt     offline prayer-time calculation (Karachi, MWL, ISNA, Egypt, Umm al-Qura; Hanafi/Standard Asr)
 Engine.kt     works out active windows → sets/restores ringer → arms the next exact alarm
 Receivers.kt  alarm, boot/time-change, notification "End now"
+Wheel.kt      iOS-style wheel time picker with tick sound and vibration
 MainActivity / EditActivity / SettingsActivity   UI (built in code, dark alarm-clock style)
 ```
