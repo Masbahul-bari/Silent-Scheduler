@@ -5,6 +5,8 @@ schedule, then switches it **back** when the time is over. Built for salat times
 Kotlin, Android framework only (no libraries), Android 8.0+.
 
 ## Preview
+<img src="docs/preview.gif" alt="Silent Scheduler: quick silence with the wheel time picker, then the salat and meeting list" width="300">
+
 Open `preview.html` in any browser for an interactive preview of the main screen. Tap **Until…** or a meeting
 time to try the wheel time picker (turn sound on for the tick). The times shown are examples.
 
