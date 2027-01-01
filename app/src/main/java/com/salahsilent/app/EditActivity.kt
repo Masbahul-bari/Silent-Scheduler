@@ -3,7 +3,6 @@ package com.salahsilent.app
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.content.Context
 import android.os.Bundle
 import android.text.InputType
@@ -155,9 +154,7 @@ class EditActivity : Activity() {
             typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
         })
         setOnClickListener {
-            TimePickerDialog(this@EditActivity, android.R.style.Theme_Material_Dialog_Alert, { _, h, m ->
-                onPick(h * 60 + m)
-            }, minutes / 60, minutes % 60, DateFormat.is24HourFormat(this@EditActivity)).show()
+            TimeWheel.show(this@EditActivity, caption, minutes, onPick)
         }
     }
 

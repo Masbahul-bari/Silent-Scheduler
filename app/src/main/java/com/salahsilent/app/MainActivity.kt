@@ -5,7 +5,6 @@ import android.app.Activity
 import android.app.AlarmManager
 import android.app.AlertDialog
 import android.app.NotificationManager
-import android.app.TimePickerDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -19,7 +18,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -181,12 +179,12 @@ class MainActivity : Activity() {
 
     private fun pickUntil() {
         val now = LocalTime.now()
-        TimePickerDialog(this, android.R.style.Theme_Material_Dialog_Alert, { _, h, m ->
+        TimeWheel.show(this, "Silent until", now.hour * 60 + now.minute) { min ->
             val zone = ZoneId.systemDefault()
-            var at = LocalDate.now().atTime(h, m).atZone(zone)
+            var at = LocalDate.now().atTime(min / 60, min % 60).atZone(zone)
             if (!at.toInstant().isAfter(Instant.now())) at = at.plusDays(1)
             quick(at.toInstant().toEpochMilli())
-        }, now.hour, now.minute, DateFormat.is24HourFormat(this)).show()
+        }
     }
 
     // ---------- cards ----------
